@@ -1,0 +1,33 @@
+cmake_minimum_required(VERSION 3.16)
+project(streaming_feature_pipeline CXX)
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+if(NOT CMAKE_BUILD_TYPE)
+  set(CMAKE_BUILD_TYPE Release)
+endif()
+add_compile_options(-O2 -Wall -Wextra)
+
+find_package(nlohmann_json REQUIRED)
+
+option(WITH_KAFKA "Build with librdkafka consumer support" ON)
+
+add_executable(feature_consumer src/main.cpp)
+target_link_libraries(feature_consumer PRIVATE nlohmann_json::nlohmann_json)
+
+if(WITH_KAFKA)
+  find_library(RDKAFKA_CPP rdkafka++)
+  find_library(RDKAFKA_C rdkafka)
+  if(RDKAFKA_CPP AND RDKAFKA_C)
+    target_compile_definitions(feature_consumer PRIVATE WITH_KAFKA)
+    target_link_libraries(feature_consumer PRIVATE ${RDKAFKA_CPP} ${RDKAFKA_C})
+    message(STATUS "Kafka support: ON")
+  else()
+    message(WARNING "librdkafka not found; building replay-only binary")
+  endif()
+endif()
+
+enable_testing()
+add_executable(unit_tests tests/test_core.cpp)
+target_include_directories(unit_tests PRIVATE src)
+target_link_libraries(unit_tests PRIVATE nlohmann_json::nlohmann_json)
+add_test(NAME unit_tests COMMAND unit_tests)

@@ -1,0 +1,17 @@
+# Single-node Redpanda broker (Kafka API compatible) for local end-to-end runs.
+#   docker compose up -d
+#   python producer/produce_events.py --events 1000000 --brokers localhost:9092 --topic events --rate 50000
+#   cpp/build/feature_consumer --brokers localhost:9092 --topic events --out features.jsonl
+services:
+  redpanda:
+    image: redpandadata/redpanda:v24.1.7
+    command:
+      - redpanda start
+      - --overprovisioned
+      - --smp 1
+      - --memory 1G
+      - --node-id 0
+      - --kafka-addr PLAINTEXT://0.0.0.0:29092,OUTSIDE://0.0.0.0:9092
+      - --advertise-kafka-addr PLAINTEXT://redpanda:29092,OUTSIDE://localhost:9092
+    ports:
+      - "9092:9092"
